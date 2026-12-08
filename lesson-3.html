@@ -136,7 +136,7 @@ async function searchPlaces(term, forceError) {
       out(outEl, "// الرد وصل فعلاً، بس من غير results:\n" + pretty(data));
       return;
     }
-    setStatus(st, "ok", "لقينا <b>" + results.length + "</b> نتايج");
+    setStatus(st, "ok", "لقينا <b>" + results.length + "</b> " + (results.length === 1 ? "نتيجة" : "نتايج"));
     renderList(results);
   } catch (err) {
     setStatus(st, "error", "مش قادرين نجيب النتايج. <button class='btn tiny ghost' onclick=\"document.getElementById('run3').click()\">جرّب تاني</button>");
