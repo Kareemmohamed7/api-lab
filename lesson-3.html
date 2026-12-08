@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٣ — loading و error و empty | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html" class="here">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٣ من ٧</div>
+  <h1>loading و error و empty</h1>
+  <p class="lead">المستخدم مش شايف الكود بتاعك. هو شايف أربع حالات بس — وانت مسؤول إن كل واحدة فيهم تبان مفهومة.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p>أي طلب API بيعيش في واحدة من أربع حالات: <b>idle</b> (لسه ما داسش)، <b>loading</b>، <b>نجح وفيه بيانات</b>، <b>نجح ومفيش بيانات</b> (empty)، أو <b>فشل</b> (error).</p>
+    <p>في loading: عطّل الزرار وحط سبينر أو نص "بنجيب..." — عشان المستخدم ما يدوسش عشر مرات ويبعت عشر طلبات.</p>
+    <p>في error: قول إيه اللي حصل وإيه اللي يعمله، وحط زرار "جرّب تاني". متعرضش رسالة الخطأ الخام.</p>
+    <p>في empty: "مفيش نتائج" مش شاشة فاضية. والنص يفرّق بين "مفيش بيانات" و"لسه ما دورتش".</p>
+    <p>القاعدة: ممنوع تظهر للمستخدم شاشة بيضا، وممنوع تعتمد على console إنه يفهم.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>async function searchPlaces(term) {
+  setState("loading");                       // ١. بنجيب
+
+  try {
+    const res = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(term)}&count=5&language=ar`
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const results = data.results ?? [];      // ممكن الحقل ده ميجيش خالص
+
+    if (results.length === 0) return setState("empty", "مفيش نتائج للاسم ده");
+    setState("ok", results);
+  } catch (err) {
+    setState("error", "مش قادرين نجيب النتايج. جرّب تاني.");
+  }
+}</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">جرّب الأربع حالات</span></div>
+    <p class="muted">اكتب اسم مدينة بالعربي أو الإنجليزي. جرّب "القاهرة" للنجاح، وحاجة زي "قققق" للحالة الفاضية، وفعّل الشيك بوكس عشان تشوف حالة الخطأ.</p>
+    <div class="req">GET https://geocoding-api.open-meteo.com/v1/search?name=...&count=5&language=ar</div>
+    <div class="row" style="align-items:center">
+      <input type="search" id="q3" placeholder="اكتب اسم مدينة… (القاهرة / اسكندرية / Giza)" style="flex:1;min-width:180px">
+      <button class="btn" id="run3">دوّر</button>
+    </div>
+    <div class="row">
+      <label class="muted" style="font-size:13.5px;display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="err3"> جرّب حالة الخطأ (بلينك بايظ)
+      </label>
+    </div>
+    <div class="status" id="st3" hidden></div>
+    <div class="out" id="out3"></div>
+    <div id="list3" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>خلي الزرار مفعّل وانت في loading: هتلاقي المستخدم بيبعت طلبات مكررة. عطّله دايمًا.</li>
+      <li>الـ empty state مش خطأ — متلوّنهاش أحمر ولا تحط سبينر.</li>
+      <li>في حالة الخطأ، الزرار "جرّب تاني" أهم من نص الخطأ نفسه.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-2.html"><span class="dir">← الدرس السابق</span>async/await و try/catch</a>
+    <a href="lesson-4.html"><span class="dir">الدرس الجاي →</span>JSON: خد اللي انت عايزه</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const st = document.getElementById("st3");
+const outEl = document.getElementById("out3");
+const listEl = document.getElementById("list3");
+const qEl = document.getElementById("q3");
+const errEl = document.getElementById("err3");
+const run = document.getElementById("run3");
+
+function renderList(items) {
+  listEl.innerHTML = items.map(function (p) {
+    return '<div class="card" style="margin:8px 0;padding:12px">'
+      + '<b>' + esc(p.name) + '</b> <span class="muted">— ' + esc(p.country || "") + '</span><br>'
+      + '<span class="muted" style="font-size:13px;font-family:var(--mono)">'
+      + p.latitude + ", " + p.longitude + ' · ' + esc(p.timezone || "") + '</span></div>';
+  }).join("");
+}
+
+async function searchPlaces(term, forceError) {
+  listEl.innerHTML = "";
+  out(outEl, "");
+  run.disabled = true;
+  setStatus(st, "loading", loadingStatus("بندوّر..."));
+
+  const url = forceError
+    ? "https://geocoding-api.open-meteo.invalid/v1/search?name=" + encodeURIComponent(term)
+    : "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(term) + "&count=5&language=ar";
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const results = data.results ?? [];        // الحقل ممكن ميجيش خالص
+
+    if (results.length === 0) {
+      setStatus(st, "empty", "مفيش نتائج للاسم ده. جرّب اسم تاني أو اكتبه بالإنجليزي.");
+      out(outEl, "// الرد وصل فعلاً، بس من غير results:\n" + pretty(data));
+      return;
+    }
+    setStatus(st, "ok", "لقينا <b>" + results.length + "</b> نتايج");
+    renderList(results);
+  } catch (err) {
+    setStatus(st, "error", "مش قادرين نجيب النتايج. <button class='btn tiny ghost' onclick=\"document.getElementById('run3').click()\">جرّب تاني</button>");
+    out(outEl, "err.name = " + err.name + "\nerr.message = " + err.message);
+  } finally {
+    run.disabled = false;
+  }
+}
+
+run.addEventListener("click", function () {
+  searchPlaces((qEl.value || "القاهرة").trim(), errEl.checked);
+});
+qEl.addEventListener("keydown", function (e) { if (e.key === "Enter") run.click(); });
+</script>
+</body>
+</html>

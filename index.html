@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Lab — مسار الفرونت إند في الـ APIs</title>
+<meta name="description" content="سبع دروس قصيرة بالعربي المصري: من أول fetch لحد دمج موديل AI، مع أمثلة شغالة على APIs حقيقية من غير مفاتيح.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">
+    <span class="logo">API</span>
+    <span class="brand-t">API Lab<small>مسار الفرونت إند</small></span>
+  </a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="kicker">٧ دروس · عربي مصري · شغال على الموبايل</span>
+    <h1>من أول <span style="color:var(--accent)">fetch</span> لحد ما تحط موديل AI في مشروعك</h1>
+    <p class="lead">كل درس: شرح قصير، كود تنسخه، ومثال بيبعت طلب حقيقي لـ API حقيقي ويوريك النتيجة جوه الصفحة. مفيش محاكاة ومفيش مفاتيح سرية.</p>
+  </section>
+
+  <div class="grid">
+    <a class="lcard" href="lesson-1.html">
+      <div class="n">الدرس ١</div>
+      <div class="t">أول طلب: fetch</div>
+      <div class="d">تبعت طلب، تشوف إيه اللي رجع بالظبط: الحالة، الهيدرز، والرد الخام.</div>
+    </a>
+    <a class="lcard" href="lesson-2.html">
+      <div class="n">الدرس ٢</div>
+      <div class="t">async/await و try/catch</div>
+      <div class="d">تمسك الخطأ بدل ما الصفحة تموت، وتفرّق بين 404 وفشل الشبكة.</div>
+    </a>
+    <a class="lcard" href="lesson-3.html">
+      <div class="n">الدرس ٣</div>
+      <div class="t">loading و error و empty</div>
+      <div class="d">الشكل اللي المستخدم يشوفه في كل حالة، مش شاشة بيضا ولا console error.</div>
+    </a>
+    <a class="lcard" href="lesson-4.html">
+      <div class="n">الدرس ٤</div>
+      <div class="t">JSON: خد اللي انت عايزه</div>
+      <div class="d">تطلع القيمة من جوه الشكل، وتستحمل الرد اللي شكله مختلف عن المتوقع.</div>
+    </a>
+    <a class="lcard" href="lesson-5.html">
+      <div class="n">الدرس ٥</div>
+      <div class="t">التوكن و Authorization</div>
+      <div class="d">هيدر Authorization، فين يتخزن، وإيه اللي مينفعش تعمله بيه أبدًا.</div>
+    </a>
+    <a class="lcard" href="lesson-6.html">
+      <div class="n">الدرس ٦</div>
+      <div class="t">pagination و query params و rate limit</div>
+      <div class="d">تسحب بيانات كتير على دفعات، وتقرا حد الطلبات قبل ما الـ API يزعّق.</div>
+    </a>
+    <a class="lcard" href="lesson-7.html">
+      <div class="n">الدرس ٧</div>
+      <div class="t">دمج موديل AI في مشروع</div>
+      <div class="d">المفتاح على السيرفر بس، endpoint وسيط، system prompt، سياق من الداتابيز، والتكلفة.</div>
+    </a>
+    <div class="lcard" style="cursor:default">
+      <div class="n">قبل ما تبدأ</div>
+      <div class="t">افتح الـ DevTools</div>
+      <div class="d">F12 ← تاب Network. كل مثال هنا بيظهر فيه الطلب الحقيقي: اللينك، الحالة، والوقت.</div>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>الـ APIs المستخدمة</h2>
+    <p class="muted">كلها مجانية، مفتوحة، ومن غير مفاتيح — عشان تقدر تجرب من غير ما تسجل في حاجة:</p>
+    <ul>
+      <li><b>GitHub API</b> — api.github.com (حسابات وحدود الطلبات)</li>
+      <li><b>Open-Meteo</b> — طقس و geocoding (أسماء مدن بالعربي)</li>
+      <li><b>JSONPlaceholder</b> — بيانات تجريبية للـ pagination</li>
+      <li><b>httpbin</b> — يوريك الهيدرز والتوكن وصل ولا لأ</li>
+    </ul>
+    <p class="note" style="margin-top:12px">الدرس السابع فيه سيرفر صغير جوه الموقع نفسه (/api/chat) عشان تشوف إزاي المفتاح يفضل على السيرفر. شغال بموديل عام مجاني من غير مفتاح.</p>
+  </section>
+
+  <section class="card">
+    <h2>إزاي تذاكر الدرس في ١٠ دقايق</h2>
+    <ul>
+      <li>اقرا الشرح مرة واحدة، بعدين افتح المثال ودوس الزرار.</li>
+      <li>بص في Network: نفس اللينك اللي في الكود؟ الحالة كام؟ الوقت كام؟</li>
+      <li>انسخ الكود في مشروعك وغيّر فيه: يوزر تاني، مدينة تانية، رقم صفحة تانية.</li>
+      <li>لو كسرته وشفت خطأ، ده أحسن جزء: اقرا الخطأ وافهمه.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  اتعمل لـ كريم — مسار عملي قصير في استخدام الـ APIs من الفرونت إند.
+</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

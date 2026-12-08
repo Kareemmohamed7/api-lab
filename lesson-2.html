@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٢ — async/await و try/catch | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html" class="here">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٢ من ٧</div>
+  <h1>async/await و try/catch</h1>
+  <p class="lead">الكود اللي بيكلم نت مش بيخلص في نفس اللحظة. هنا نتعلّم نستناه، ونمسك الخطأ قبل ما يكسر الصفحة.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p><code>await</code> معناها: استنى النتيجة وبعدين كمّل. وأي دالة فيها await لازم تكون معلّمة <code>async</code>.</p>
+    <p>لو الشبكة قطعت أو الدومين غلط، fetch بيرمي exception، ولو ممسكتوش الكود اللي بعده بيقف. عشان كده بنلف الطلب في <code>try/catch</code>.</p>
+    <p>خلي بالك من الفرق: <b>404 أو 500 مش exception</b> — دي ردود عادية لازم تفحصها بـ <code>res.ok</code>. اللي بيرمي exception هو فشل الشبكة نفسه (أو كود غلط جوه try).</p>
+    <p>وفي catch بنفرّق: <code>err.name === "TypeError"</code> غالبًا مشكلة شبكة/CORS، وغيرها رسالة من عندك.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>async function getUser(username) {
+  try {
+    const res = await fetch(`https://api.github.com/users/${username}`);
+
+    if (!res.ok) throw new Error(`السيرفر رد بـ ${res.status}`);
+
+    return await res.json();
+  } catch (err) {
+    console.error("الطلب فشل:", err.name, err.message);
+    return null;   // واعرض للمستخدم رسالة مفهومة
+  }
+}</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">خطأين حقيقيين</span></div>
+    <p class="muted">الزرار الأول بيطلب يوزر مش موجود (404)، والتاني بيبعت الطلب لدومين غلط (فشل شبكة). شوف الفرق في نوع الخطأ.</p>
+    <div class="req" id="req2">GET https://api.github.com/users/...</div>
+    <div class="row">
+      <button class="btn" id="run404">يوزر مش موجود (404)</button>
+      <button class="btn danger" id="runnet">دومين غلط (شبكة)</button>
+    </div>
+    <div class="status" id="st2" hidden></div>
+    <div class="out" id="out2"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>شيل <code>if (!res.ok) throw</code> وشوف الكود بيكمّل بإيه — هتلاقي object فيه <code>message: "Not Found"</code>.</li>
+      <li>في DevTools ← Network، فعّل "Offline" ودوس الزرار: ده شكل فشل الشبكة الحقيقي.</li>
+      <li>خلي بالك: في catch بنعرض رسالة للمستخدم، ومش بنعرض <code>err.stack</code> ولا تفاصيل داخلية.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-1.html"><span class="dir">← الدرس السابق</span>أول طلب fetch</a>
+    <a href="lesson-3.html"><span class="dir">الدرس الجاي →</span>loading و error و empty</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const st = document.getElementById("st2");
+const outEl = document.getElementById("out2");
+const reqEl = document.getElementById("req2");
+
+async function getUser(username) {
+  const res = await fetch("https://api.github.com/users/" + encodeURIComponent(username));
+  if (!res.ok) throw new Error("السيرفر رد بـ " + res.status);
+  return await res.json();
+}
+
+async function tryCall(url, label) {
+  reqEl.textContent = "GET " + url;
+  out(outEl, "");
+  setStatus(st, "loading", loadingStatus("بنستنى الرد..."));
+  const t0 = performance.now();
+  try {
+    const data = await getUser(label === "404" ? "this-user-does-not-exist-9z8x7" : "");
+    setStatus(st, "ok", "نجح في " + ms(t0));
+    out(outEl, pretty(data).slice(0, 300));
+  } catch (err) {
+    const kind = err.name === "TypeError" ? "فشل شبكة / CORS" : "خطأ من السيرفر";
+    setStatus(st, "error", "اتمسك في catch — النوع: <b>" + esc(kind) + "</b>");
+    out(outEl, "err.name    = " + err.name + "\nerr.message = " + err.message + "\n\n// الصفحة لسه شغالة، مفيش حاجة وقفت");
+  }
+}
+
+document.getElementById("run404").addEventListener("click", () => tryCall("https://api.github.com/users/this-user-does-not-exist-9z8x7", "404"));
+
+document.getElementById("runnet").addEventListener("click", async (e) => {
+  const url = "https://api.github.invalid/users/octocat";
+  reqEl.textContent = "GET " + url;
+  out(outEl, "");
+  setStatus(st, "loading", loadingStatus("بنحاول نوصل لدومين مش موجود..."));
+  try {
+    await fetch(url);
+    setStatus(st, "ok", "وصل؟");
+  } catch (err) {
+    setStatus(st, "error", "اتمسك في catch — النوع: <b>" + esc(err.name === "TypeError" ? "فشل شبكة / CORS" : err.name) + "</b>");
+    out(outEl, "err.name    = " + err.name + "\nerr.message = " + err.message + "\n\n// لاحظ: الدومين مش موجود، فمفيش status ولا res.ok");
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "api-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API Lab — 7 دروس عربي في استخدام الـ APIs من الفرونت إند، مع أمثلة شغالة",
+  "scripts": {
+    "start": "node tools/dev-server.js"
+  }
+}

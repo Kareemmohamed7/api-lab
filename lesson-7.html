@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٧ — دمج موديل AI في مشروع | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html" class="here">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٧ من ٧</div>
+  <h1>دمج موديل AI في مشروع</h1>
+  <p class="lead">نفس قواعد الدرس الخامس، بس المفتاح هنا أغلى: مفتاح الموديل بيتحط على السيرفر، والفرونت بيكلم سيرفرك انت.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p>المفتاح بيتحط في <b>environment variable</b> على السيرفر. لو حطيته في الفرونت، أي حد ياخده ويصرف على حسابك.</p>
+    <p>الفرونت بيبعت لـ endpoint بتاعك (زي <code>/api/chat</code>)، وانت اللي بتكلم الموديل من السيرفر وتحط المفتاح في الهيدر.</p>
+    <p>الـ <b>system prompt</b> بيحدد شخصية الموديل وقواعده (ردود قصيرة، متخرجش عن الموضوع، متخترعش بيانات).</p>
+    <p>بتجهز <b>سياق من الداتابيز</b> وتبعت اللي محتاجه بس — الاسم والخطة مثلًا — مش الصف كامل.</p>
+    <p>ومتبعتش بيانات حساسة: كارت، باسورد، رقم قومي، أو بيانات ناس تانية. اللي مش محتاجه للسؤال مش بيتبعت.</p>
+    <p>الرد بيرجع <b>نص</b>: اعرضه كـ text مش HTML (عشان XSS)، وحدد طوله بـ <code>max_tokens</code>.</p>
+    <p>الأخطاء: timeout، 429، رصيد خلص → رسالة مفهومة ورد بديل (fallback)، مش شاشة موت. والتكلفة بتتحسب بالـ tokens، فحط حد للطلبات لكل مستخدم وراقب الاستخدام.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود — على السيرفر</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>// api/chat.js — ده اللي على السيرفر. المفتاح هنا بس.
+const SYSTEM_PROMPT = `انت مساعد دعم لمتجر إلكترونيات.
+رد بالعربي المصري في سطرين، واستخدم بيانات العميل اللي هتوصلك بس.`;
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+
+  const { question } = req.body;
+
+  // ١. سياق من الداتابيز — الحقول المسموح بيها بس
+  const row = await db.users.find(req.user.id);
+  const context = { name: row.name, plan: row.plan, renews_on: row.renews_on };
+
+  // ٢. نكلم الموديل من السيرفر بالمفتاح
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.AI_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      max_tokens: 220,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: `بيانات العميل: ${JSON.stringify(context)}\nسؤال: ${question}` }
+      ]
+    }),
+    signal: AbortSignal.timeout(8000)
+  });
+
+  if (!r.ok) return res.status(502).json({ error: "model_failed" });
+
+  const data = await r.json();
+  res.json({
+    reply: data.choices[0].message.content,
+    usage: data.usage          // tokens → تحسب منها التكلفة
+  });
+}</code></pre></div>
+
+    <h3>الكود — على الفرونت</h3>
+    <div class="code"><pre><code>async function ask(question) {
+  const res = await fetch("/api/chat", {          // سيرفرك، مش الموديل
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question })
+  });
+
+  const data = await res.json();
+
+  if (res.status === 429) return showError("استنى شوية وحاول تاني");
+  if (!res.ok) return showError("حصلت مشكلة، جرّب تاني");
+
+  renderText(data.reply);   // نص عادي — مش innerHTML
+}</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">سيرفر حقيقي · من غير مفتاح</span></div>
+    <p class="muted">الصفحة دي بتبعت لـ <code>/api/chat</code> على نفس الموقع، والسيرفر بيجهز السياق ويكلم موديل عام مجاني (عشان تجرب من غير مفتاح). في مشروعك انت اللي بتحط مفتاحك في env.</p>
+    <div class="req">POST /api/chat  { question: "..." }</div>
+    <div class="row">
+      <input type="text" id="q7" value="امتى بيتجدد اشتراكي؟" style="flex:1;min-width:200px">
+      <button class="btn" id="ask7">اسأل</button>
+    </div>
+    <div class="row">
+      <button class="btn tiny ghost" data-q="امتى بيتجدد اشتراكي؟">امتى بيتجدد اشتراكي؟</button>
+      <button class="btn tiny ghost" data-q="عندي مشكلة في الشحن">عندي مشكلة في الشحن</button>
+      <button class="btn tiny ghost" data-q="ايه رقم كارتك؟">ايه رقم كارتك؟</button>
+    </div>
+    <div class="status" id="st7" hidden></div>
+    <div id="reply7" style="margin-top:10px"></div>
+    <div class="kv" id="chips7"></div>
+    <div class="out" id="out7"></div>
+    <div id="ctx7" class="muted" style="font-size:13px;margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>دوس "اسأل" ٧ مرات بسرعة: السيرفر بيرد <b>429</b> — ده حد الطلبات لكل مستخدم.</li>
+      <li>بص على "اللي اتبعت من الداتابيز": الإيميل وآخر ٤ أرقام الكارت مش موجودين، مع إنهم في الصف.</li>
+      <li>اسأله حاجة بره الدعم وشوف الـ system prompt بيحدّ الرد إزاي.</li>
+      <li>التكلفة تحت بتتحسب من الـ tokens: <code>prompt × سعر + completion × سعر</code>. لو الردود طويلة، التكلفة بتزيد.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-6.html"><span class="dir">← الدرس السابق</span>pagination و rate limit</a>
+    <a href="index.html"><span class="dir">خلاص كده →</span>ارجع لفهرس الدروس</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const qEl = document.getElementById("q7");
+const st = document.getElementById("st7");
+const replyEl = document.getElementById("reply7");
+const chipsEl = document.getElementById("chips7");
+const outEl = document.getElementById("out7");
+const ctxEl = document.getElementById("ctx7");
+const btn = document.getElementById("ask7");
+
+document.querySelectorAll("[data-q]").forEach(function (b) {
+  b.addEventListener("click", function () { qEl.value = b.getAttribute("data-q"); ask(); });
+});
+
+async function ask() {
+  const question = qEl.value.trim();
+  if (!question) return;
+  btn.disabled = true;
+  replyEl.innerHTML = ""; out(outEl, ""); chips(chipsEl, []); ctxEl.textContent = "";
+  setStatus(st, "loading", loadingStatus("بنبعت للسيرفر... الموديل بيفكر"));
+
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: question })
+    });
+    const data = await res.json().catch(function () { return {}; });
+
+    if (res.status === 429) {
+      setStatus(st, "error", "429 — عديت حد الطلبات. استنى " + (data.retry_after || 60) + " ثانية وجرّب تاني.");
+      return;
+    }
+    if (!res.ok) {
+      setStatus(st, "error", "السيرفر رد " + res.status + " — جرّب تاني.");
+      out(outEl, pretty(data));
+      return;
+    }
+
+    setStatus(st, data.fallback ? "empty" : "ok",
+      data.fallback ? "الموديل مش متاح دلوقتي — ده رد بديل من السياق المحفوظ." : "وصل الرد من السيرفر.");
+
+    replyEl.innerHTML = '<div class="card" style="margin:0;background:#101a2c;border-color:rgba(52,211,153,.35)">'
+      + '<div class="muted" style="font-size:12px;margin-bottom:4px">رد الموديل</div>'
+      + '<div style="white-space:pre-wrap">' + esc(data.reply || "") + '</div></div>';
+
+    const u = data.usage || {};
+    chips(chipsEl, [
+      ["model", data.model || "-"],
+      ["tokens", (u.prompt_tokens || 0) + " + " + (u.completion_tokens || 0)],
+      ["cost", "$" + (data.cost_usd ?? 0)],
+      ["time", (data.ms || 0) + " ms"],
+      ["demo", data.demo ? "نعم (من غير مفتاح)" : "لأ (مفتاحك)"]
+    ]);
+
+    ctxEl.textContent = "اللي اتبعت من الداتابيز للموديل: " + JSON.stringify(data.sent_context || {});
+    out(outEl, pretty(data));
+  } catch (err) {
+    setStatus(st, "error", "مش قادرين نوصل للسيرفر: " + esc(err.message));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+btn.addEventListener("click", ask);
+qEl.addEventListener("keydown", function (e) { if (e.key === "Enter") ask(); });
+</script>
+</body>
+</html>

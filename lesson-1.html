@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ١ — أول طلب fetch | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html" class="here">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ١ من ٧</div>
+  <h1>أول طلب: <span style="font-family:var(--mono);font-size:.9em">fetch</span></h1>
+  <p class="lead">هنا بنكلم API لأول مرة، ونبص على اللي رجع فعلًا قبل ما نلمسه.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p><b>fetch</b> هي الدالة اللي بتبعت بيها طلب لأي API من المتصفح. بترجع <b>Promise</b>، ولما تحلها بيوصلك <b>Response</b>: فيه <code>status</code> (200 يعني تمام) و <code>body</code> فيه البيانات.</p>
+    <p>أهم حاجة: fetch <b>مش بيرمي خطأ</b> لو السيرفر رد 404 أو 500 — ده رد عادي، فانت اللي بتفحص <code>res.ok</code> بنفسك. والـ body بيوصلك كنص، فبتعمله <code>res.json()</code> عشان يبقى object.</p>
+    <p>و<code>res.json()</code> كمان بترجع Promise، فبتستنى منها بـ await. لو عايز تشوف الرد زي ما هو، استخدم <code>res.text()</code>.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>const res = await fetch("https://api.github.com/users/octocat");
+
+console.log(res.status, res.ok);                    // 200 true
+console.log(res.headers.get("content-type"));       // application/json
+
+const data = await res.json();                      // الـ body بقى object
+console.log(data.login, data.public_repos);</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">fetch حقيقي</span></div>
+    <p class="muted">طلب واحد لحساب على GitHub. تحت هتشوف الحالة والوقت، والرد الخام زي ما جه، وبعده بعد <code>json()</code>.</p>
+    <div class="req">GET https://api.github.com/users/octocat</div>
+    <div class="row"><button class="btn" id="run1">هات الحساب</button></div>
+    <div class="status" id="st1" hidden></div>
+    <div class="kv" id="chips1"></div>
+    <div class="out" id="out1"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>غيّر <code>octocat</code> لـ <code>Kareemmohamed7</code> وشوف حسابك.</li>
+      <li>افتح Network في DevTools ودوس الزرار: هتلاقي نفس الطلب، وتقدر تشوف الـ headers.</li>
+      <li>جرّب يوزر مش موجود وشوف <code>res.ok</code> بقى كام (الدرس الجاي بيشرح تتعامل معاه إزاي).</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <span class="sp"></span>
+    <a href="lesson-2.html"><span class="dir">الدرس الجاي →</span>async/await و try/catch</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const run = document.getElementById("run1");
+const st = document.getElementById("st1");
+const outEl = document.getElementById("out1");
+const chipsEl = document.getElementById("chips1");
+
+run.addEventListener("click", async () => {
+  run.disabled = true;
+  out(outEl, "");
+  chips(chipsEl, []);
+  setStatus(st, "loading", loadingStatus("بنبعت الطلب..."));
+
+  const t0 = performance.now();
+  try {
+    const res = await fetch("https://api.github.com/users/octocat");
+    const raw = await res.text();        // الرد زي ما هو (نص)
+    const data = JSON.parse(raw);        // نفس حاجة res.json()
+
+    chips(chipsEl, [
+      ["status", res.status],
+      ["ok", res.ok],
+      ["content-type", res.headers.get("content-type") || "-"],
+      ["time", ms(t0)]
+    ]);
+    setStatus(st, "ok", "الطلب رجع. الحالة <b>" + res.status + "</b> و ok = <b>" + res.ok + "</b>");
+    out(outEl, "// أول 420 حرف من الرد الخام\n" + raw.slice(0, 420) + "\n\n// بعد ما عملناله json()\n" + pretty(data).slice(0, 900));
+  } catch (err) {
+    setStatus(st, "error", "الطلب فشل: " + esc(err.message));
+  } finally {
+    run.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٦ — pagination و query params و rate limit | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html" class="here">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٦ من ٧</div>
+  <h1>pagination و query params و rate limit</h1>
+  <p class="lead">لما البيانات تبقى كتير، الـ API مش بيبعتلك كل حاجة مرة واحدة — بيقسّمها. ولو سحبت بزيادة، بيقفل عليك.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p><b>query params</b> هي الجزء اللي بعد <code>?</code> في اللينك: <code>?page=2&limit=5</code>. بتتحكم فيها من غير ما تغيّر الـ endpoint.</p>
+    <p><b>pagination</b>: بتسحب البيانات على دفعات — <code>page/per_page</code>، أو <code>offset/limit</code>، أو <code>cursor</code>. العدد الكلي بييجي في الرد أو في هيدر زي <code>x-total-count</code>.</p>
+    <p>متلفّش على 50 صفحة في نفس اللحظة: خلي السحب تسلسلي، وحط حد أقصى للصفحات، واعرض "التالي/السابق" بدل ما تعلّق الصفحة.</p>
+    <p><b>rate limit</b>: كل API عنده حد طلبات في وقت معين (GitHub من غير توكن: 60 طلب/ساعة). عدّيت الحد؟ هيرد <b>429</b> (أو 403) ومعاه هيدرز تقولك باقي كام وامتى يتصفّر.</p>
+    <p>التعامل الصح: اقرا <code>x-ratelimit-remaining</code>، اعمل backoff، كاش للردود اللي مش بتتغير، ومتكررش نفس الطلب.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>async function getPage(page, limit = 5) {
+  const url = new URL("https://jsonplaceholder.typicode.com/posts");
+  url.searchParams.set("_page", page);
+  url.searchParams.set("_limit", limit);
+
+  const res = await fetch(url);
+  if (res.status === 429) throw new Error("بطّل شوية، عديت حد الطلبات");
+
+  const total = Number(res.headers.get("x-total-count") ?? 0);
+  const items = await res.json();
+
+  return { items, total, pages: Math.ceil(total / limit) };
+}
+
+// سحب كله بأمان: تسلسلي + حد أقصى
+async function getAll(maxPages = 5) {
+  const all = [];
+  for (let p = 1; p &lt;= maxPages; p++) {
+    const { items, pages } = await getPage(p);
+    all.push(...items);
+    if (p &gt;= pages) break;
+  }
+  return all;
+}</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال ١: pagination</h2><span class="badge">100 عنصر · 5 في الصفحة</span></div>
+    <p class="muted">الزرار بيجيب صفحة واحدة. شوف اللينك بيتغير، والعدد الكلي جاي من الهيدر.</p>
+    <div class="req" id="req6">GET https://jsonplaceholder.typicode.com/posts?_page=1&amp;_limit=5</div>
+    <div class="row">
+      <button class="btn ghost" id="prev6" disabled>→ السابق</button>
+      <button class="btn" id="next6">التالي ←</button>
+    </div>
+    <div class="status" id="st6" hidden></div>
+    <div class="kv" id="chips6"></div>
+    <div class="out" id="out6"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال ٢: اقرا حد الطلبات</h2><span class="badge">هيدرز حقيقية</span></div>
+    <p class="muted">الطلب ده بيرجعلك حد GitHub الحالي وانت مستهلك كام منه، من غير ما تستهلك من الحد نفسه.</p>
+    <div class="req">GET https://api.github.com/rate_limit</div>
+    <div class="row"><button class="btn" id="runrl">اقرا الـ rate limit</button></div>
+    <div class="status" id="strl" hidden></div>
+    <div class="kv" id="chipsrl"></div>
+    <div class="out" id="outrl"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>غيّر <code>_limit</code> لـ 20 وشوف العدد في الصفحة بيتغير.</li>
+      <li>جرّب تعمل loop من غير حد أقصى على API عليه rate limit — ده أسرع طريق للـ 429.</li>
+      <li>الـ <code>reset</code> في الرد ده timestamp بالثواني؛ <code>new Date(reset*1000)</code> يوريك الوقت.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-5.html"><span class="dir">← الدرس السابق</span>التوكن و Authorization</a>
+    <a href="lesson-7.html"><span class="dir">الدرس الجاي →</span>دمج موديل AI في مشروع</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+let page = 1;
+const LIMIT = 5;
+const reqEl = document.getElementById("req6");
+const st = document.getElementById("st6");
+const outEl = document.getElementById("out6");
+const chipsEl = document.getElementById("chips6");
+const prev = document.getElementById("prev6");
+const next = document.getElementById("next6");
+
+async function getPage(p) {
+  const url = new URL("https://jsonplaceholder.typicode.com/posts");
+  url.searchParams.set("_page", p);
+  url.searchParams.set("_limit", LIMIT);
+
+  reqEl.textContent = "GET " + url.toString();
+  setStatus(st, "loading", loadingStatus("بنجيب صفحة " + p + "..."));
+  out(outEl, ""); chips(chipsEl, []);
+  prev.disabled = next.disabled = true;
+
+  try {
+    const res = await fetch(url);
+    if (res.status === 429) throw new Error("عديت حد الطلبات — استنى شوية");
+    const total = Number(res.headers.get("x-total-count") ?? 0);
+    const items = await res.json();
+    const pages = Math.ceil(total / LIMIT) || 1;
+
+    page = Math.min(Math.max(p, 1), pages);
+    chips(chipsEl, [["x-total-count", total], ["page", page + " / " + pages], ["items", items.length]]);
+    setStatus(st, "ok", "صفحة <b>" + page + "</b> من <b>" + pages + "</b> — العنصر من " + ((page - 1) * LIMIT + 1) + " لـ " + (page * LIMIT));
+    out(outEl, items.map(function (it) { return "#" + it.id + "  " + it.title.slice(0, 60); }).join("\n"));
+    prev.disabled = page <= 1;
+    next.disabled = page >= pages;
+  } catch (err) {
+    setStatus(st, "error", "فشل: " + esc(err.message));
+    prev.disabled = page <= 1;
+    next.disabled = false;
+  }
+}
+
+next.addEventListener("click", function () { getPage(page + 1); });
+prev.addEventListener("click", function () { getPage(page - 1); });
+getPage(1);
+
+document.getElementById("runrl").addEventListener("click", async function () {
+  const s = document.getElementById("strl");
+  const c = document.getElementById("chipsrl");
+  const o = document.getElementById("outrl");
+  setStatus(s, "loading", loadingStatus("بنقرا الحدود..."));
+  out(o, ""); chips(c, []);
+  try {
+    const res = await fetch("https://api.github.com/rate_limit");
+    const data = await res.json();
+    const core = data.resources && data.resources.core ? data.resources.core : {};
+    const resetIn = Math.max(0, Math.round(core.reset - Date.now() / 1000));
+    chips(c, [["status", res.status],
+              ["x-ratelimit-limit", res.headers.get("x-ratelimit-limit") || core.limit || "-"],
+              ["x-ratelimit-remaining", res.headers.get("x-ratelimit-remaining") || core.remaining || "-"],
+              ["reset in", Math.floor(resetIn / 60) + " د " + (resetIn % 60) + " ث"]]);
+    setStatus(s, "ok", "فاضل لك <b>" + (core.remaining ?? "?") + "</b> طلب من <b>" + (core.limit ?? "?") + "</b> في الساعة.");
+    out(o, "// core من الرد\n" + pretty(core));
+  } catch (err) {
+    setStatus(s, "error", "فشل: " + esc(err.message));
+  }
+});
+</script>
+</body>
+</html>

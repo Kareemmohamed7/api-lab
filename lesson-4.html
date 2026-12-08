@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٤ — JSON: خد اللي انت عايزه | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html" class="here">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٤ من ٧</div>
+  <h1>JSON: خد اللي انت عايزه</h1>
+  <p class="lead">الـ API بيرجعلك شجرة. انت مش محتاج كلها — بس لازم تعرف توصل للفروع اللي انت عايزها، وتستحمل لو فرع مش موجود.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p>JSON شكله حاجتين بس: <b>object</b> <code>{ }</code> فيه مفاتيح، و<b>array</b> <code>[ ]</code> فيه قائمة. بتوصل للقيمة بالمسار: <code>data.current.temperature_2m</code>.</p>
+    <p>جوه array بتلف بـ <code>map</code> أو <code>for...of</code>، ومش بتفترض إن فيه عناصر.</p>
+    <p>أهم مهارة: متفترضش الشكل. الـ API ممكن ميرجعش الحقل اللي طلبته، أو يرجع <code>null</code>. استخدم <code>?.</code> للوصول الآمن و<code>??</code> لقيمة بديلة.</p>
+    <p>النتيجة: كود ما بيكسرش لما الرد يتغير، وواجهة بتقول "مش متاح" بدل ما تطبع undefined.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>const res = await fetch(
+  "https://api.open-meteo.com/v1/forecast?latitude=30.05&longitude=31.25" +
+  "&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Africa/Cairo"
+);
+const data = await res.json();
+
+// ١. تطلع حقل واحد من جوه object متداخل
+const temp = data.current?.temperature_2m ?? "مش متاح";
+
+// ٢. حقل مش موجود؟ بديل بدل ما تطبع undefined
+const rain = data.current?.rain ?? "مفيش قراية مطر في الرد";
+
+// ٣. array: لف عليه وخد اللي انت عايزه
+const hours = (data.hourly?.time ?? []).slice(0, 5);
+const temps = (data.hourly?.temperature_2m ?? []).slice(0, 5);</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">شكل متداخل حقيقي</span></div>
+    <p class="muted">ده رد حقيقي من Open-Meteo للقاهرة. تحت: القيم اللي طلعناها، والحقل اللي طلبناه ومجاش، والشكل الكامل.</p>
+    <div class="req">GET https://api.open-meteo.com/v1/forecast?...&current=temperature_2m,relative_humidity_2m,weather_code</div>
+    <div class="row"><button class="btn" id="run4">هات الطقس واستخرج القيم</button></div>
+    <div class="status" id="st4" hidden></div>
+    <div class="kv" id="chips4"></div>
+    <div id="hours4" style="margin-top:10px"></div>
+    <div class="out" id="out4"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>غيّر <code>latitude</code> و<code>longitude</code> لأي مدينة وشوف الأرقام بتتغير.</li>
+      <li>شيل <code>??</code> من سطر <code>rain</code> وشوف الشاشة بتطبع إيه (undefined) — ده اللي بيتسرب للـ UI.</li>
+      <li>لو الـ API رجع <code>{}</code>، كل الأسطر دي لسه هتشتغل بفضل <code>?.</code> و<code>??</code>.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-3.html"><span class="dir">← الدرس السابق</span>loading و error و empty</a>
+    <a href="lesson-5.html"><span class="dir">الدرس الجاي →</span>التوكن و Authorization</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const st = document.getElementById("st4");
+const outEl = document.getElementById("out4");
+const chipsEl = document.getElementById("chips4");
+const hoursEl = document.getElementById("hours4");
+const run = document.getElementById("run4");
+
+run.addEventListener("click", async () => {
+  run.disabled = true;
+  out(outEl, ""); chips(chipsEl, []); hoursEl.innerHTML = "";
+  setStatus(st, "loading", loadingStatus("بنجيب الطقس..."));
+
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=30.05&longitude=31.25&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m&forecast_days=1&timezone=Africa/Cairo");
+    const data = await res.json();
+
+    const temp = data.current?.temperature_2m ?? "مش متاح";
+    const hum  = data.current?.relative_humidity_2m ?? "مش متاح";
+    const rain = data.current?.rain ?? "مفيش قراية مطر في الرد";
+
+    chips(chipsEl, [["current.temperature_2m", temp + " " + (data.current_units?.temperature_2m || "")],
+                    ["current.relative_humidity_2m", hum + " %"],
+                    ["current.rain", rain]]);
+
+    const times = (data.hourly?.time ?? []).slice(0, 5);
+    const temps = (data.hourly?.temperature_2m ?? []).slice(0, 5);
+    hoursEl.innerHTML = times.map(function (t, i) {
+      return '<span class="chip" style="margin:3px">' + esc(t.slice(11, 16)) + " → <b>" + (temps[i] ?? "—") + "°</b></span>";
+    }).join("");
+
+    setStatus(st, "ok", "وصل الرد واستخرجنا القيم. الشكل الكامل تحت — بص على <code>current</code> و<code>hourly</code>.");
+    out(outEl, pretty(data).slice(0, 1400));
+  } catch (err) {
+    setStatus(st, "error", "مش قادرين نجيب الطقس: " + esc(err.message));
+  } finally {
+    run.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

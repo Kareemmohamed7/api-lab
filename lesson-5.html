@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الدرس ٥ — التوكن و Authorization | API Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><span class="logo">API</span><span class="brand-t">API Lab<small>مسار الفرونت إند</small></span></a>
+  <nav class="nav">
+    <details class="menu">
+      <summary>الدروس</summary>
+      <div class="menu-list">
+        <a href="lesson-1.html">١. أول طلب fetch</a>
+        <a href="lesson-2.html">٢. async/await و try/catch</a>
+        <a href="lesson-3.html">٣. loading / error / empty</a>
+        <a href="lesson-4.html">٤. JSON والحقول اللي متوقّعهاش</a>
+        <a href="lesson-5.html" class="here">٥. التوكن و Authorization</a>
+        <a href="lesson-6.html">٦. pagination و query params و rate limit</a>
+        <a href="lesson-7.html">٧. دمج موديل AI في مشروع</a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div class="crumb">الدرس ٥ من ٧</div>
+  <h1>التوكن و <span style="font-family:var(--mono);font-size:.85em">Authorization</span></h1>
+  <p class="lead">التوكن مش رقم عادي في اللينك — ده إثبات هوية. وهنا المكان اللي أغلب الناس بتغلط فيه.</p>
+
+  <section class="card">
+    <h2>الشرح</h2>
+    <p>بعض الـ APIs بتحتاج توكن (API key أو access token) يقول للسيرفر مين انت. بيتحط في هيدر اسمه <code>Authorization</code> بالشكل: <code>Bearer TOKEN</code>.</p>
+    <p>لو التوكن مش موجود أو غلط، السيرفر بيرد <b>401 Unauthorized</b> (أو 403 لو موجود بس مالوش صلاحية).</p>
+    <p>التوكن زي كلمة سر: أي حد يفتح DevTools أو يقرا الـ JS بتاعك بيشوفه. عشان كده <b>متحطش توكن سري في كود الفرونت</b> ولا في GitHub.</p>
+    <p>ومتبعتوش في اللينك (<code>?token=...</code>) — بيتسجل في اللوجز والـ history. ومكان التخزين في المتصفح: الأفضل <code>httpOnly cookie</code> من السيرفر؛ <code>localStorage</code> شغال بس معرّض لأي XSS.</p>
+    <p>لو التوكن اتسرب: اعمله revoke/rotate فورًا، مش "هنشيله بعدين".</p>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>الكود</h2><button class="btn tiny" data-copy>نسخ</button></div>
+    <div class="code"><pre><code>// ✅ التوكن جاي من مكان آمن (أو من السيرفر بتاعك)
+const res = await fetch("https://httpbin.org/bearer", {
+  headers: { Authorization: `Bearer ${token}` }
+});
+
+if (res.status === 401) {
+  // التوكن مش موجود أو غلط — مش خطأ شبكة
+  showLoginMessage();
+}</code></pre></div>
+    <h3>اللي مينفعش تعمله</h3>
+    <div class="code"><pre><code>// ❌ مفتاح سري جوه كود الفرونت: مكشوف لأي حد يفتح DevTools
+const API_KEY = "sk-live-9f3a...";
+
+// ❌ في اللينك: بيتسجل في اللوجز والـ browser history
+fetch(`https://api.example.com/data?key=${API_KEY}`);
+
+// ❌ في GitHub: البوتات بتلقطه في ثواني
+// ✅ الصح: على السيرفر في environment variable (الدرس ٧)</code></pre></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h2>مثال شغال</h2><span class="badge">401 ثم 200</span></div>
+    <p class="muted">الطلب ده بيرد 401 لو مفيش توكن، و200 لو فيه. الزرار التاني بيبعت توكن تجريبي (مش سري) عشان تشوف الفرق بعينك.</p>
+    <div class="req">GET https://httpbin.org/bearer</div>
+    <div class="row">
+      <button class="btn danger" id="noTok">من غير توكن</button>
+      <button class="btn" id="withTok">بتوكن تجريبي</button>
+    </div>
+    <div class="status" id="st5" hidden></div>
+    <div class="kv" id="chips5"></div>
+    <div class="out" id="out5"></div>
+  </section>
+
+  <section class="card">
+    <h2>جرّب بنفسك</h2>
+    <ul>
+      <li>في DevTools ← Network ← الطلب ← Headers: هتلاقي <code>authorization</code> باين. أي حد يقدر يشوفه، فمتخبيش سر في الفرونت.</li>
+      <li>لو التوكن محتاج سرية: الطلب يعدي على سيرفر بتاعك يحط التوكن بدالك (الدرس ٧).</li>
+      <li>افتح الـ tokens في GitHub (Settings ← Developer settings) وشوف الـ scopes — متديش توكن صلاحية أكتر من اللي محتاجه.</li>
+    </ul>
+  </section>
+
+  <nav class="pager">
+    <a href="lesson-4.html"><span class="dir">← الدرس السابق</span>JSON: خد اللي انت عايزه</a>
+    <a href="lesson-6.html"><span class="dir">الدرس الجاي →</span>pagination و rate limit</a>
+  </nav>
+</main>
+
+<script src="assets/app.js"></script>
+<script>
+const st = document.getElementById("st5");
+const outEl = document.getElementById("out5");
+const chipsEl = document.getElementById("chips5");
+
+async function call(withToken) {
+  out(outEl, ""); chips(chipsEl, []);
+  setStatus(st, "loading", loadingStatus("بنبعت الطلب..."));
+
+  const headers = withToken ? { Authorization: "Bearer demo-token-123" } : {};
+  try {
+    const res = await fetch("https://httpbin.org/bearer", { headers: headers });
+    const data = await res.json().catch(function () { return {}; });
+    chips(chipsEl, [["status", res.status], ["ok", res.ok], ["sent Authorization", withToken ? "نعم" : "لأ"]]);
+
+    if (res.status === 401) {
+      setStatus(st, "error", "401 Unauthorized — السيرفر مش عارف مين انت.");
+      out(outEl, "// الرد: مفيش توكن\n" + pretty(data));
+    } else {
+      setStatus(st, "ok", "200 OK — التوكن وصل والسيرفر عرفك.");
+      out(outEl, "// الرد: التوكن وصل\n" + pretty(data));
+    }
+  } catch (err) {
+    setStatus(st, "error", "فشل الطلب: " + esc(err.message));
+  }
+}
+
+document.getElementById("noTok").addEventListener("click", function () { call(false); });
+document.getElementById("withTok").addEventListener("click", function () { call(true); });
+</script>
+</body>
+</html>
