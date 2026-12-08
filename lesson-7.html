@@ -46,20 +46,20 @@
 
   <section class="card">
     <div class="card-h"><h2>الكود — على السيرفر</h2><button class="btn tiny" data-copy>نسخ</button></div>
-    <div class="code"><pre><code>// api/chat.js — ده اللي على السيرفر. المفتاح هنا بس.
+    <div class="code"><pre><code>// api/chat.js — المفتاح على السيرفر بس
 const SYSTEM_PROMPT = `انت مساعد دعم لمتجر إلكترونيات.
-رد بالعربي المصري في سطرين، واستخدم بيانات العميل اللي هتوصلك بس.`;
+ردود قصيرة بالعربي المصري، وبس من بيانات العميل.`;
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
 
   const { question } = req.body;
 
-  // ١. سياق من الداتابيز — الحقول المسموح بيها بس
+  // ١. السياق من الداتابيز (الحقول المسموح بيها)
   const row = await db.users.find(req.user.id);
   const context = { name: row.name, plan: row.plan, renews_on: row.renews_on };
 
-  // ٢. نكلم الموديل من السيرفر بالمفتاح
+  // ٢. نكلم الموديل من السيرفر
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -99,7 +99,7 @@ export default async function handler(req, res) {
   if (res.status === 429) return showError("استنى شوية وحاول تاني");
   if (!res.ok) return showError("حصلت مشكلة، جرّب تاني");
 
-  renderText(data.reply);   // نص عادي — مش innerHTML
+  renderText(data.reply);   // نص، مش innerHTML
 }</code></pre></div>
   </section>
 

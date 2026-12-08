@@ -50,7 +50,7 @@
   url.searchParams.set("_limit", limit);
 
   const res = await fetch(url);
-  if (res.status === 429) throw new Error("بطّل شوية، عديت حد الطلبات");
+  if (res.status === 429) throw new Error("عديت حد الطلبات");
 
   const total = Number(res.headers.get("x-total-count") ?? 0);
   const items = await res.json();

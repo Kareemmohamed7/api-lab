@@ -56,7 +56,7 @@
     const data = await res.json();
     const results = data.results ?? [];      // ممكن الحقل ده ميجيش خالص
 
-    if (results.length === 0) return setState("empty", "مفيش نتائج للاسم ده");
+    if (results.length === 0) return setState("empty", "مفيش نتائج");
     setState("ok", results);
   } catch (err) {
     setState("error", "مش قادرين نجيب النتايج. جرّب تاني.");
